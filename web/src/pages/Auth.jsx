@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { auth, nice } from '../lib.js';
 import { Logo, BlueCheck, GreenCheck } from '../ui.jsx';
 
-const origin = () => window.location.origin;
+const origin = () => (window.location.origin + window.location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '');
 
 export async function startGoogle() {
   const { error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin()}/`, queryParams: { prompt: 'select_account' } } });

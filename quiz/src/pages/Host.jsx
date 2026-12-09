@@ -18,7 +18,7 @@ export default function Host({ gameId }) {
     supabase.from('games').select('id,pin,quiz_id,mode,settings').eq('id', gameId).maybeSingle().then(({ data }) => {
       if (!data) { notify('Game not found', true); go('library'); return; }
       setGame(data);
-      QRCode.toDataURL(`${window.location.origin}/#/join/${data.pin}`, { margin: 1, width: 320, color: { dark: '#1A1240', light: '#FFFFFF' } }).then(setQr);
+      QRCode.toDataURL(`${window.location.origin + window.location.pathname.replace(/[^/]*$/, '')}#/join/${data.pin}`, { margin: 1, width: 320, color: { dark: '#1A1240', light: '#FFFFFF' } }).then(setQr);
     });
   }, [gameId]); // eslint-disable-line
 
@@ -138,7 +138,7 @@ export default function Host({ gameId }) {
 }
 
 function Lobby({ game, live, players, qr, onKick, onLock }) {
-  const site = window.location.host;
+  const site = (window.location.host + window.location.pathname).replace(/\/$/, '');
   const m = MODES[live.mode];
   return (
     <div className="lobby">

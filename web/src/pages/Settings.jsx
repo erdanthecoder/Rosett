@@ -116,7 +116,7 @@ function Security() {
       <Icon n="mail" width="24" height="24" />
       <div style={{ flex: 1 }}><b>{user.email}</b><div className="small muted">{user.emailVerification ? `Verified email${user.providers?.includes('google') ? ' · Google connected' : ''}` : 'Not verified yet — verify to secure your account and apply for badges.'}</div></div>
       {user.emailVerification ? <span className="tag green"><Icon n="check" width="12" height="12" />Verified</span>
-        : <button className="btn sm" onClick={async () => { const { error } = await auth.resend({ type: 'signup', email: user.email, options: { emailRedirectTo: `${location.origin}/?mode=verify` } }); error ? notify(nice(error), true) : notify('Verification email sent'); }}>Send verification email</button>}
+        : <button className="btn sm" onClick={async () => { const { error } = await auth.resend({ type: 'signup', email: user.email, options: { emailRedirectTo: `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?mode=verify` } }); error ? notify(nice(error), true) : notify('Verification email sent'); }}>Send verification email</button>}
     </div>
 
     <div className="card pad">

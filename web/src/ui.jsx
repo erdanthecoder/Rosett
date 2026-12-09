@@ -57,7 +57,7 @@ const paths = {
 };
 export const Icon = ({ n, ...p }) => <svg {...P} {...p}>{paths[n]}</svg>;
 
-export const Logo = ({ size = 34 }) => <img src="/logo.svg" width={size} height={size} alt="" />;
+export const Logo = ({ size = 34 }) => <img src="./logo.svg" width={size} height={size} alt="" />;
 export const Wordmark = () => <span className="brandmark"><Logo size={30} />Rosett</span>;
 
 /* ---------- badges: rubber stamp, sticker, wax seal ---------- */

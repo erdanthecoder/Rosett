@@ -4,7 +4,7 @@ import { TILE, TEAMS, MODES, ranked, teamScores, fmt, isMuted, setMuted, RESOURC
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-export const Logo = ({ size = 34 }) => <img src="/logo.svg" width={size} height={size} alt="" />;
+export const Logo = ({ size = 34 }) => <img src="./logo.svg" width={size} height={size} alt="" />;
 
 export function Brand({ small }) {
   return <a className={`brand ${small ? 'small' : ''}`} href="#/"><Logo size={small ? 30 : 38} /><span><b>Rosett</b><i>Quizzing</i></span></a>;

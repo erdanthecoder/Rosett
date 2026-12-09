@@ -12,7 +12,7 @@ export default function Login({ next = 'library', mfa }) {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const home = `${window.location.origin}/`;
+  const home = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
 
   async function done() {
     const { data: aal } = await auth.mfa.getAuthenticatorAssuranceLevel();
