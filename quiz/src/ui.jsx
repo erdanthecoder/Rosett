@@ -8,9 +8,26 @@ import { TILE, TEAMS, MODES, ranked, teamScores, fmt, isMuted, setMuted, RESOURC
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-export const Logo = ({ size = 34 }) => <img src="./logo.svg" width={size} height={size} alt="" />;
+// rosette outline: n scallops around a circle of radius r
+export function rosettePath(cx, cy, r, n = 12) {
+  const pt = (i) => [cx + r * Math.cos((i / n) * 2 * Math.PI - Math.PI / 2), cy + r * Math.sin((i / n) * 2 * Math.PI - Math.PI / 2)];
+  const [x0, y0] = pt(0); const bump = (2 * r * Math.sin(Math.PI / n)) * 0.56;
+  let d = `M${x0.toFixed(2)} ${y0.toFixed(2)}`;
+  for (let i = 1; i <= n; i++) { const [x, y] = pt(i); d += `A${bump.toFixed(2)} ${bump.toFixed(2)} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`; }
+  return `${d}Z`;
+}
+const LOGO_ROSE = rosettePath(32, 27, 19.5, 12);
+export const Logo = ({ size = 34 }) => (
+  <svg className="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <g stroke="#1A1530" strokeWidth="2.6" strokeLinejoin="round">
+      <path d="M21 36 13 60l7-4 4 5 6-19z" fill="#5B9BFF" /><path d="M43 36l8 24-7-4-4 5-6-19z" fill="#5B9BFF" />
+      <path d={LOGO_ROSE} fill="#FF6B4A" /><circle cx="32" cy="27" r="11" fill="#FFC83D" />
+    </g>
+    <path d="M32 19.5q1 6.5 7.5 7.5-6.5 1-7.5 7.5-1-6.5-7.5-7.5 6.5-1 7.5-7.5z" fill="#1A1530" />
+  </svg>
+);
 export function Brand({ small, light }) {
-  return <a className={`brand ${small ? 'small' : ''} ${light ? 'light' : ''}`} href="#/"><Logo size={small ? 28 : 34} /><span><b>Rosett</b> Quizzing</span></a>;
+  return <a className={`brand ${small ? 'small' : ''} ${light ? 'light' : ''}`} href="#/" aria-label="Rosett Quizzing home"><Logo size={small ? 32 : 40} /><b>Rosett</b><span className="brand-tag">Quizzing</span></a>;
 }
 
 /* ---------- icons ---------- */
@@ -26,7 +43,7 @@ const SHAPES = {
   square: <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />,
   diamond: <path d="M12 2.2 21.8 12 12 21.8 2.2 12z" />,
 };
-export const Shape = ({ i, size = 28 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{SHAPES[TILE[i % 4].shape]}</svg>;
+export const Shape = ({ i, size = 28 }) => <svg className="shape" width={size} height={size} viewBox="0 0 24 24" fill="#FFF8EC" stroke="#1A1530" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">{SHAPES[TILE[i % 4].shape]}</svg>;
 export const Glyph = ({ n, size = 22 }) => (n === 'check' ? <Check size={size} strokeWidth={3.4} aria-hidden="true" /> : <X size={size} strokeWidth={3.4} aria-hidden="true" />);
 export const tileStyle = (i) => ({ '--tc': TILE[i % 4].color });
 
@@ -76,7 +93,7 @@ export function Avatar({ k, name = '', size = 40, ring }) {
   }[ch.eyes];
   return (
     <svg className={`avatar ${ring ? 'ring' : ''}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={ch.name}>
-      <g fill={ch.c}>{top}{body}</g>
+      <g fill={ch.c} stroke="#1A1530" strokeWidth="2.6" strokeLinejoin="round">{top}{body}</g>
       <ellipse cx="32" cy="50" rx="11" ry="6" fill="rgba(255,255,255,.22)" />
       {eyes}
       <path d="M28 46q4 3 8 0" fill="none" stroke={dark} strokeWidth="2.6" strokeLinecap="round" />
@@ -88,15 +105,60 @@ export const charName = (k) => charOf(k)?.name || '';
 
 /* ---------- timer ring ---------- */
 export function TimerRing({ left, total, size = 120 }) {
-  const r = size / 2 - 7; const c = 2 * Math.PI * r;
+  const r = size / 2 - 6; const c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(1, total ? left / total : 0));
   return (
     <div className={`timer ${left <= 5 ? 'urgent' : ''}`} style={{ width: size, height: size }}>
-      <svg width={size} height={size}><circle cx={size / 2} cy={size / 2} r={r} className="track" />
-        <circle cx={size / 2} cy={size / 2} r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - p)} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size / 2} cy={size / 2} r={r} className="track" />
+        <circle cx={size / 2} cy={size / 2} r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - p)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        <path className="rose" d={rosettePath(size / 2, size / 2, size / 2 - 22, 14)} />
+      </svg>
       <b>{Math.ceil(Math.max(0, left))}</b>
     </div>
   );
+}
+
+/* ---------- mode illustrations ---------- */
+const INK = '#1A1530'; const CREAM = '#FFF8EC';
+const heart = 'M0 13C-19 1-23-13-13-20c6-4 12-1 13 4 1-5 7-8 13-4 10 7 6 21-13 33z';
+export function ModeArt({ mode }) {
+  const g = { stroke: INK, strokeWidth: 3.2, strokeLinejoin: 'round', strokeLinecap: 'round' };
+  const art = {
+    classic: <g {...g}>
+      <path d="M22 40h34M14 58h44M26 76h30" fill="none" />
+      <path d="M118 8 76 66h27l-13 46 48-64h-28l16-40z" fill={CREAM} />
+      <circle cx="164" cy="30" r="6" fill={INK} /><circle cx="172" cy="92" r="4" fill={INK} />
+    </g>,
+    gold: <g {...g}>{[[62, 3], [100, 5], [138, 4]].map(([x, h]) => Array.from({ length: h }, (_, i) => {
+      const y = 100 - i * 11; return <g key={`${x}-${i}`}><path d={`M${x - 22} ${y}v6a22 7 0 0 0 44 0v-6`} fill="#E0A100" /><ellipse cx={x} cy={y} rx="22" ry="7" fill="#FFE9A8" /></g>;
+    }))}<path d="M160 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill={CREAM} /></g>,
+    rocket: <g {...g}>
+      <path d="M20 96c18-6 30-18 40-30" fill="none" strokeDasharray="2 10" />
+      <g transform="translate(92 58) rotate(50)">
+        <path d="M-7 26 0 46l7-20z" fill="#FFC83D" />
+        <path d="M-11 10-22 28l11-2zM11 10l11 18-11-2z" fill="#FF6B4A" />
+        <path d="M0-34c15 12 15 40 11 60h-22c-4-20-4-48 11-60z" fill={CREAM} />
+        <circle cx="0" cy="-6" r="6.5" fill="#5B9BFF" />
+      </g>
+      <path d="M156 14v92" fill="none" />
+      <rect x="158" y="16" width="24" height="36" fill={CREAM} />
+      <g stroke="none" fill={INK}>{[0, 1, 2].map((r) => [0, 1].map((c) => (r + c) % 2 ? null : <rect key={`${r}${c}`} x={158 + c * 12} y={16 + r * 12} width="12" height="12" />))}</g>
+      <rect x="158" y="16" width="24" height="36" fill="none" />
+    </g>,
+    survival: <g {...g}>
+      <g transform="translate(52 58) scale(1.35)"><path d={heart} fill={CREAM} /></g>
+      <g transform="translate(100 58) scale(1.35)"><path d={heart} fill={CREAM} /></g>
+      <g transform="translate(148 58) scale(1.35)"><path d={heart} fill="none" strokeDasharray="4 5" /><path d="M0-14 4-5-3 2 3 10" fill="none" /></g>
+    </g>,
+    teams: <g {...g}>
+      <path d="M44 108 70 14M156 108 130 14" fill="none" />
+      <path d="M70 14l40 14-46 18z" fill="#FF6B4A" /><path d="M130 14 90 28l46 18z" fill="#5B9BFF" />
+      <circle cx="100" cy="80" r="20" fill={CREAM} />
+      <text x="100" y="87.5" textAnchor="middle" fontSize="20" fontWeight="800" fill={INK} stroke="none" fontFamily="'Bricolage Grotesque Variable', sans-serif">VS</text>
+    </g>,
+  }[mode];
+  return <svg className="modeart" viewBox="0 0 200 120" aria-hidden="true">{art}</svg>;
 }
 
 /* ---------- scoreboards ---------- */
@@ -179,13 +241,13 @@ export function Podium({ players, mode, settings, stage = 3 }) {
     const t = teamScores(players, settings?.teams || 2);
     return <div className="podium">{[1, 0, 2].map((i) => t[i] && (
       <div key={i} className={`step s${i + 1} ${stage >= 3 - i ? 'in' : ''}`} style={{ '--tc': t[i].color }}>
-        <div className="who">{i === 0 && <Crown className="crown" size={34} strokeWidth={2.4} />}<span className="teamdot" /><b>{t[i].name} team</b><small>{fmt(t[i].score)} average</small></div>
+        <div className="who">{i === 0 && <Crown className="crown" size={40} strokeWidth={2.2} />}<span className="teamdot" /><b>{t[i].name} team</b><small>{fmt(t[i].score)} average</small></div>
         <div className="block">{i + 1}</div></div>))}</div>;
   }
   const r = ranked(players, mode);
   return <div className="podium">{[1, 0, 2].map((i) => r[i] && (
     <div key={r[i].id} className={`step s${i + 1} ${stage >= 3 - i ? 'in' : ''}`}>
-      <div className="who">{i === 0 && <Crown className="crown" size={34} strokeWidth={2.4} />}<Avatar k={r[i].avatar} name={r[i].nickname} size={i === 0 ? 96 : 76} /><b>{r[i].nickname}</b>
+      <div className="who">{i === 0 && <Crown className="crown" size={40} strokeWidth={2.2} />}<Avatar k={r[i].avatar} name={r[i].nickname} size={i === 0 ? 96 : 76} /><b>{r[i].nickname}</b>
         <small>{mode === 'rocket' ? `${r[i].progress} boosts` : mode === 'gold' ? `${fmt(r[i].score)} gold` : `${fmt(r[i].score)} points`}</small></div>
       <div className="block">{i + 1}</div></div>))}</div>;
 }

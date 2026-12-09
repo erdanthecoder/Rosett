@@ -164,7 +164,7 @@ function Game({ session, onLeave }) {
     body = (
       <div className="pstate result">
         <span className="resicon">{ok ? <Glyph n="check" size={60} /> : <Glyph n="cross" size={60} />}</span>
-        <h1>{me.eliminated && !mineHere ? 'Spectating' : ok ? 'Correct' : noAnswer ? "Time's up" : 'Incorrect'}</h1>
+        <h1 className={me.eliminated && !mineHere ? '' : 'stamp'}>{me.eliminated && !mineHere ? 'Spectating' : ok ? 'Correct' : noAnswer ? "Time's up" : 'Not quite'}</h1>
         {ok && live.mode !== 'gold' && live.mode !== 'rocket' && <div className="plus">+{fmt(me.last_points)}</div>}
         {ok && live.mode === 'rocket' && <div className="plus"><Rocket size={28} />Boost</div>}
         {ok && me.streak >= 2 && <div className="streakchip"><Flame size={18} strokeWidth={2.6} />Answer streak {me.streak}</div>}
@@ -197,7 +197,7 @@ function Game({ session, onLeave }) {
 
   return (
     <div className={`stage phone phase-${phase} ${tone}`} style={{ '--g1': g1, '--g2': g2, '--mc': m.color }}>
-      <header className="pbar"><ModeBadge mode={live.mode} /><span className="grow" /><MuteButton /><button className="iconbtn" title="Leave game" aria-label="Leave game" onClick={async () => { if (confirm('Leave this game?')) { await rpc('leave_game', { p_player: session.player_id, p_token: session.token }).catch(() => {}); onLeave(); } }}><X size={20} /></button></header>
+      <header className="pbar"><ModeBadge mode={live.mode} />{me.streak >= 3 && <span className="onfire"><Flame size={14} strokeWidth={2.8} />On fire</span>}<span className="grow" /><MuteButton /><button className="iconbtn" title="Leave game" aria-label="Leave game" onClick={async () => { if (confirm('Leave this game?')) { await rpc('leave_game', { p_player: session.player_id, p_token: session.token }).catch(() => {}); onLeave(); } }}><X size={20} /></button></header>
       <main className="pmain">{body}</main>
       <footer className="pfoot" style={team ? { '--tc': team.color } : null}>
         <span className="me"><Avatar k={me.avatar} name={me.nickname} size={30} />{me.nickname}{team && <i className="tdot" />}</span>
@@ -210,7 +210,7 @@ function Game({ session, onLeave }) {
 
 function Chests({ chest, canOpen, onOpen, lastEvent }) {
   const result = chest?.result || (!canOpen && lastEvent && lastEvent.pick !== undefined ? lastEvent : null);
-  if (result) { const I = CHEST[result.kind] || Coins; return <div className={`chestresult k-${result.kind}`}><span className="ci"><I size={34} /></span><b>You {describe(result)}</b></div>; }
+  if (result) { const I = CHEST[result.kind] || Coins; return <div className={`chestresult k-${result.kind}`}><span className="ci"><I size={34} /></span><b>You {describe(result).replace(/\btheir\b/g, 'your')}</b></div>; }
   if (!canOpen && !chest) return null;
   return (
     <div className="chests"><p><b>Choose a chest</b></p>

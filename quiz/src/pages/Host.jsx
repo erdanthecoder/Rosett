@@ -94,7 +94,7 @@ export default function Host({ gameId }) {
   return (
     <div className={`stage host phase-${phase}`} style={{ '--g1': g1, '--g2': g2, '--mc': m.color }}>
       <header className="hostbar">
-        <div className="row"><Logo size={28} /><b className="hide-sm">Rosett Quizzing</b><ModeBadge mode={live.mode} /></div>
+        <div className="row"><Logo size={34} /><b className="wordmark hide-sm">Rosett</b><ModeBadge mode={live.mode} /></div>
         <div className="row">
           {phase !== 'lobby' && phase !== 'ended' && <span className="pill">PIN <b>{game.pin}</b></span>}
           {phase !== 'lobby' && phase !== 'ended' && <span className="pill">{live.q_index + 1} / {live.q_count}</span>}
@@ -172,7 +172,7 @@ function Lobby({ game, live, players, qr, onKick, onLock }) {
     </div>
   );
 }
-const Bubble = ({ p, onKick }) => <button className="bubble" onClick={() => onKick(p)} title="Click to remove"><Avatar k={p.avatar} name={p.nickname} size={34} />{p.nickname}</button>;
+const Bubble = ({ p, onKick }) => <button className="bubble" onClick={() => onKick(p)} title={`Remove ${p.nickname}`}><Avatar k={p.avatar} name={p.nickname} size={84} /><span>{p.nickname}</span></button>;
 
 function Reveal({ live, q, players }) {
   const r = live.reveal || {};
@@ -252,7 +252,7 @@ function Ended({ live, players, game, gameId }) {
               {live.mode === 'survival' && <Hearts n={p.lives} max={live.settings.lives} size={15} />}<span className="pts">{live.mode === 'rocket' ? `${p.progress} boosts` : fmt(p.score)}</span></li>)}</ol></div>
           <div className="panel"><h3>How the room did</h3>
             <p className="big-acc">{total.n ? Math.round((total.ok / total.n) * 100) : 0}%<small>correct overall</small></p>
-            <div className="qstats">{(stats || []).map((s, i) => { const p = s.n ? Math.round((s.ok / s.n) * 100) : 0; return <div key={i} title={`Question ${i + 1}: ${p}% correct`}><i style={{ height: `${Math.max(4, p)}%`, background: p >= 70 ? '#11A579' : p >= 40 ? '#E8A200' : '#F2545B' }} /><small>{i + 1}</small></div>; })}</div>
+            <div className="qstats">{(stats || []).map((s, i) => { const p = s.n ? Math.round((s.ok / s.n) * 100) : 0; return <div key={i} title={`Question ${i + 1}: ${p}% correct`}><i style={{ height: `${Math.max(4, p)}%`, background: p >= 70 ? '#3DD68C' : p >= 40 ? '#FFC83D' : '#FF6B4A' }} /><small>{i + 1}</small></div>; })}</div>
             <p className="tiny">Questions under 40% are worth reviewing together.</p></div>
         </div>
         <div className="row center"><button className="btn primary big" onClick={again}><RotateCcw size={18} />Play again</button><a className="btn big glass" href="#/library">Back to my quizzes</a></div>

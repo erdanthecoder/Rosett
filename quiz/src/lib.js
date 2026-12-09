@@ -42,51 +42,51 @@ export const go = (p) => { window.location.hash = `/${p}`; };
 /* ---------- game design ---------- */
 export const MODES = {
   classic: {
-    name: 'Blitz', tag: 'Speed and accuracy', icon: 'Zap', color: '#2F6BFF',
+    name: 'Blitz', tag: 'Speed and accuracy', icon: 'Zap', color: '#5B9BFF',
     blurb: 'The classic. Right answers score up to 1,000 points, faster answers score more, and streaks pay a bonus.',
     rules: ['Up to 1,000 points per question', 'Answer streaks add up to +500', 'Leaderboard after every question'],
   },
   gold: {
-    name: 'Gold Rush', tag: 'Treasure and sabotage', icon: 'Coins', color: '#E8A200',
+    name: 'Gold Rush', tag: 'Treasure and sabotage', icon: 'Coins', color: '#FFC83D',
     blurb: 'Every right answer opens a treasure chest. Find gold, multiply it, or steal it from someone ahead of you.',
     rules: ['Answer correctly to pick 1 of 3 chests', 'Chests can multiply, steal or swap gold', 'Most gold at the end wins'],
   },
   rocket: {
-    name: 'Rocket Race', tag: 'First to the finish', icon: 'Rocket', color: '#11A579',
+    name: 'Rocket Race', tag: 'First to the finish', icon: 'Rocket', color: '#3DD68C',
     blurb: 'Each right answer fires your booster, and fast answers fire it twice. First rocket over the line wins.',
     rules: ['Correct answer: +1 boost', 'Answer in the first 40% of the time: +2', 'First to the finish line wins'],
     setting: { key: 'goal', label: 'Finish line', unit: 'boosts', min: 3, max: 60 },
   },
   survival: {
-    name: 'Survival', tag: 'Last one standing', icon: 'Heart', color: '#F2545B',
+    name: 'Survival', tag: 'Last one standing', icon: 'Heart', color: '#FF6B4A',
     blurb: 'Everyone starts with the same lives. A wrong answer costs one. The last player standing wins.',
     rules: ['Wrong or missed answer: lose a life', 'No lives left: you spectate', 'Last player standing wins'],
     setting: { key: 'lives', label: 'Lives', unit: 'each', min: 1, max: 5 },
   },
   teams: {
-    name: 'Team Clash', tag: 'Teams go head to head', icon: 'Users', color: '#7B5CFF',
+    name: 'Team Clash', tag: 'Teams go head to head', icon: 'Users', color: '#B18CFF',
     blurb: 'Players are split into balanced teams. Every point counts toward the team average.',
     rules: ['Teams are balanced automatically', 'Team score is the average of its players', 'Team standings after every question'],
     setting: { key: 'teams', label: 'Teams', unit: '', min: 2, max: 4 },
   },
 };
 export const TEAMS = [
-  { name: 'Red', color: '#F2545B' },
-  { name: 'Blue', color: '#2F6BFF' },
-  { name: 'Green', color: '#11A579' },
-  { name: 'Gold', color: '#E8A200' },
+  { name: 'Red', color: '#FF6B4A' },
+  { name: 'Blue', color: '#5B9BFF' },
+  { name: 'Green', color: '#3DD68C' },
+  { name: 'Gold', color: '#FFC83D' },
 ];
 // quiz themes: [main, deep]
 export const THEMES = {
-  grape: ['#5B3DF5', '#2B1A8F'], ocean: ['#0F7BD8', '#073E7A'], sunset: ['#E8484F', '#8A1530'],
-  forest: ['#14915F', '#08482F'], candy: ['#C2368C', '#5E1450'], midnight: ['#2A3350', '#0E1426'],
+  grape: ['#6D4CFF', '#22175E'], ocean: ['#1E8BFF', '#0A2A5C'], sunset: ['#FF5A3C', '#5E1224'],
+  forest: ['#1FB57A', '#0A3528'], candy: ['#FF4F9E', '#4F0F3A'], midnight: ['#4B5590', '#141530'],
 };
 export const THEME_NAMES = { grape: 'Indigo', ocean: 'Ocean', sunset: 'Crimson', forest: 'Forest', candy: 'Berry', midnight: 'Midnight' };
 export const QUIZ_ICONS = ['bolt', 'brain', 'atom', 'globe', 'book', 'flask', 'palette', 'music', 'trophy', 'rocket', 'leaf', 'sigma', 'landmark', 'code', 'dna', 'language'];
 export const AVATAR_KEYS = Array.from({ length: 12 }, (_, i) => `c${i}`);
 export const TILE = [
-  { color: '#F2545B', shape: 'circle' }, { color: '#2F6BFF', shape: 'triangle' },
-  { color: '#E8A200', shape: 'square' }, { color: '#11A579', shape: 'diamond' },
+  { color: '#FF6B4A', shape: 'circle' }, { color: '#5B9BFF', shape: 'triangle' },
+  { color: '#FFC83D', shape: 'square' }, { color: '#3DD68C', shape: 'diamond' },
 ];
 
 export function ranked(players, mode) {
@@ -225,7 +225,7 @@ export const drumroll = (sec = 1.4) => { for (let t = 0; t < sec; t += 0.045) to
 export function confetti(n = 140) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
-  const colors = ['#F2545B', '#2F6BFF', '#E8A200', '#11A579', '#FFFFFF'];
+  const colors = ['#FF6B4A', '#5B9BFF', '#FFC83D', '#3DD68C', '#B18CFF', '#FFF8EC'];
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i');
     b.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % colors.length]};animation-delay:${Math.random() * 0.5}s;animation-duration:${2.4 + Math.random() * 1.6}s;--x:${(Math.random() - 0.5) * 200}px;--r:${Math.random() * 720}deg;width:${6 + Math.random() * 6}px;height:${10 + Math.random() * 8}px`;

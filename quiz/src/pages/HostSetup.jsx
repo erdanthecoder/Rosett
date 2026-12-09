@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Play } from 'lucide-react';
 import { supabase, rpc, go, MODES, THEMES } from '../lib.js';
-import { useApp, TopBar, ModeIcon, QuizIcon } from '../ui.jsx';
+import { useApp, TopBar, ModeArt, QuizIcon } from '../ui.jsx';
 
 export default function HostSetup({ quizId }) {
   const { notify } = useApp();
@@ -45,8 +45,9 @@ export default function HostSetup({ quizId }) {
           {Object.entries(MODES).map(([k, x]) => (
             <button key={k} className={`modecard ${mode === k ? 'on' : ''}`} style={{ '--mc': x.color }} onClick={() => setMode(k)} aria-pressed={mode === k}>
               {mode === k && <span className="picked"><Check size={16} strokeWidth={3} /></span>}
-              <span className="mc-icon"><ModeIcon mode={k} size={26} /></span><h3>{x.name}</h3><span className="mc-tag">{x.tag}</span>
-              <ul>{x.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+              <div className="mc-art"><ModeArt mode={k} /></div>
+              <div className="mc-body"><h3>{x.name}</h3><span className="mc-tag">{x.tag}</span>
+                <ul>{x.rules.map((r) => <li key={r}>{r}</li>)}</ul></div>
             </button>))}
         </div>
         <div className="setup-foot" style={{ '--mc': m.color }}>
