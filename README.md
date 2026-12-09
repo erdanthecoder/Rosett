@@ -9,6 +9,10 @@ Two websites, one Supabase backend.
 
 Both sites share the same accounts, so signing in on one works on the other.
 
+**Live now (GitHub Pages):** Rosett Resources at https://erdanthecoder.github.io/Rosett/ and Rosett Quizzing at https://erdanthecoder.github.io/Rosett/quiz/
+
+To redeploy, build both apps and push `web/dist` to the root of the `gh-pages` branch and `quiz/dist` to its `quiz/` folder.
+
 ## Rosett Quizzing
 
 Anyone with an account can make quizzes using three question types: **multiple choice** (2–4 answers, one or more correct), **true / false** and **type the answer** (up to 6 accepted spellings; capitals and stray punctuation are ignored). Each question has its own timer (5–120 s) and can be worth standard, double or no points.
@@ -52,14 +56,14 @@ Deploy `web/` and `quiz/` as two separate static sites (Vercel, Netlify or Cloud
 
 In the Supabase Dashboard, go to **Authentication → URL Configuration**:
 
-- **Site URL**: your Rosett Resources address, e.g. `https://rosett.example.com`
+- **Site URL**: your Rosett Resources address, for example `https://erdanthecoder.github.io/Rosett/`
 - **Redirect URLs**: add both sites (plus localhost if you want local testing):
-  `https://rosett.example.com/**`, `https://quiz.rosett.example.com/**`, `http://localhost:5173/**`, `http://localhost:5174/**`
+  `https://erdanthecoder.github.io/Rosett/**` (this covers both sites), `http://localhost:5173/**`, `http://localhost:5174/**`
 
 ### 5. Google sign-in (required for the Google button)
 
 1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type *Web application*.
-2. Under **Authorized JavaScript origins**, add both site addresses.
+2. Under **Authorized JavaScript origins**, add `https://erdanthecoder.github.io`.
 3. Under **Authorized redirect URIs**, add `https://ofggquqmhaztwjicuhoy.supabase.co/auth/v1/callback`.
 4. Set up the OAuth consent screen (app name "Rosett", plus your logo and support email) and publish it.
 5. In Supabase, go to **Authentication → Sign In / Providers → Google**, turn it on, and paste in the Client ID and Client Secret.
