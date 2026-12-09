@@ -22,9 +22,9 @@ export async function rpc(fn, args) {
 export function nice(e) {
   const m = e?.message || String(e || '');
   if (/Invalid (login )?credentials/i.test(m)) return 'Email or password is incorrect.';
-  if (/Email not confirmed/i.test(m)) return 'Please confirm your email first — check your inbox.';
+  if (/Email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the link.';
   if (/already (been )?registered/i.test(m)) return 'An account with this email already exists. Try signing in.';
-  if (/rate limit|too many/i.test(m)) return 'Too many attempts — wait a minute and try again.';
+  if (/rate limit|too many/i.test(m)) return 'Too many attempts. Wait a minute and try again.';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Can’t reach Rosett. Check your connection.';
   if (/JWT|row-level security|permission denied/i.test(m)) return 'You’re not allowed to do that.';
   return m;
@@ -42,49 +42,51 @@ export const go = (p) => { window.location.hash = `/${p}`; };
 /* ---------- game design ---------- */
 export const MODES = {
   classic: {
-    name: 'Blitz', tag: 'Classic speed quiz', emoji: '⚡', color: '#7C5CFF',
-    blurb: 'Answer fast, keep your streak alive, climb the leaderboard. Pure speed and smarts.',
-    rules: ['Faster correct answers earn up to 1,000 points', 'Streaks add up to +500 bonus', 'Leaderboard after every question'],
+    name: 'Blitz', tag: 'Speed and accuracy', icon: 'Zap', color: '#2F6BFF',
+    blurb: 'The classic. Right answers score up to 1,000 points, faster answers score more, and streaks pay a bonus.',
+    rules: ['Up to 1,000 points per question', 'Answer streaks add up to +500', 'Leaderboard after every question'],
   },
   gold: {
-    name: 'Gold Rush', tag: 'Treasure & sabotage', emoji: '💰', color: '#F5A524',
-    blurb: 'Every right answer unlocks a treasure chest. Find gold, double it… or steal from your friends.',
-    rules: ['Correct answer = pick 1 of 3 chests', 'Chests: gold, x2, x3, steal, swap, lose', 'Most gold at the end wins'],
+    name: 'Gold Rush', tag: 'Treasure and sabotage', icon: 'Coins', color: '#E8A200',
+    blurb: 'Every right answer opens a treasure chest. Find gold, multiply it, or steal it from someone ahead of you.',
+    rules: ['Answer correctly to pick 1 of 3 chests', 'Chests can multiply, steal or swap gold', 'Most gold at the end wins'],
   },
   rocket: {
-    name: 'Rocket Race', tag: 'Race to the finish', emoji: '🚀', color: '#12B886',
-    blurb: 'Each correct answer fires your booster. Answer in the first 40% of the timer for a double boost.',
-    rules: ['Correct = +1 boost, super fast = +2', 'First rocket across the finish line wins', 'Ties broken by speed points'],
-    setting: { key: 'goal', label: 'Finish line (boosts)', min: 3, max: 60 },
+    name: 'Rocket Race', tag: 'First to the finish', icon: 'Rocket', color: '#11A579',
+    blurb: 'Each right answer fires your booster, and fast answers fire it twice. First rocket over the line wins.',
+    rules: ['Correct answer: +1 boost', 'Answer in the first 40% of the time: +2', 'First to the finish line wins'],
+    setting: { key: 'goal', label: 'Finish line', unit: 'boosts', min: 3, max: 60 },
   },
   survival: {
-    name: 'Survival', tag: 'Last one standing', emoji: '❤️', color: '#FF5470',
-    blurb: 'Everyone starts with lives. Miss a question and lose a heart. Who will be the last one standing?',
-    rules: ['Wrong or no answer = lose a life', 'Out of lives? You spectate', 'Last player alive wins'],
-    setting: { key: 'lives', label: 'Lives each', min: 1, max: 5 },
+    name: 'Survival', tag: 'Last one standing', icon: 'Heart', color: '#F2545B',
+    blurb: 'Everyone starts with the same lives. A wrong answer costs one. The last player standing wins.',
+    rules: ['Wrong or missed answer: lose a life', 'No lives left: you spectate', 'Last player standing wins'],
+    setting: { key: 'lives', label: 'Lives', unit: 'each', min: 1, max: 5 },
   },
   teams: {
-    name: 'Team Clash', tag: 'Teams battle it out', emoji: '🛡️', color: '#3D8BFF',
-    blurb: 'Players are split into teams automatically. Every point counts toward your team’s average. Work together!',
-    rules: ['Auto-balanced teams', 'Team score = average of its players', 'Tug-of-war bar after every question'],
-    setting: { key: 'teams', label: 'Number of teams', min: 2, max: 4 },
+    name: 'Team Clash', tag: 'Teams go head to head', icon: 'Users', color: '#7B5CFF',
+    blurb: 'Players are split into balanced teams. Every point counts toward the team average.',
+    rules: ['Teams are balanced automatically', 'Team score is the average of its players', 'Team standings after every question'],
+    setting: { key: 'teams', label: 'Teams', unit: '', min: 2, max: 4 },
   },
 };
 export const TEAMS = [
-  { name: 'Red Foxes', color: '#FF5470', emoji: '🦊' },
-  { name: 'Blue Sharks', color: '#3D8BFF', emoji: '🦈' },
-  { name: 'Green Owls', color: '#12B886', emoji: '🦉' },
-  { name: 'Gold Lions', color: '#F5A524', emoji: '🦁' },
+  { name: 'Red', color: '#F2545B' },
+  { name: 'Blue', color: '#2F6BFF' },
+  { name: 'Green', color: '#11A579' },
+  { name: 'Gold', color: '#E8A200' },
 ];
+// quiz themes: [main, deep]
 export const THEMES = {
-  grape: ['#5B2EFF', '#2A0F8F'], ocean: ['#0EA5E9', '#1E3A8A'], sunset: ['#FF6B6B', '#B4245D'],
-  forest: ['#12B886', '#0B4F3C'], candy: ['#F472B6', '#7C3AED'], midnight: ['#334155', '#0B1020'],
+  grape: ['#5B3DF5', '#2B1A8F'], ocean: ['#0F7BD8', '#073E7A'], sunset: ['#E8484F', '#8A1530'],
+  forest: ['#14915F', '#08482F'], candy: ['#C2368C', '#5E1450'], midnight: ['#2A3350', '#0E1426'],
 };
-export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🦖', '🐝', '🐳', '🦉', '🐨', '👾', '🤖', '🐲', '🦩'];
-export const EMOJIS = ['⚡', '🧠', '🔬', '🌍', '📚', '🧪', '🎨', '🎵', '⚽', '🚀', '🦕', '🔢', '🏛️', '💻', '🌱', '🍕'];
+export const THEME_NAMES = { grape: 'Indigo', ocean: 'Ocean', sunset: 'Crimson', forest: 'Forest', candy: 'Berry', midnight: 'Midnight' };
+export const QUIZ_ICONS = ['bolt', 'brain', 'atom', 'globe', 'book', 'flask', 'palette', 'music', 'trophy', 'rocket', 'leaf', 'sigma', 'landmark', 'code', 'dna', 'language'];
+export const AVATAR_KEYS = Array.from({ length: 12 }, (_, i) => `c${i}`);
 export const TILE = [
-  { color: '#FF5470', shape: 'star' }, { color: '#3D8BFF', shape: 'moon' },
-  { color: '#F5A524', shape: 'hex' }, { color: '#12B886', shape: 'clover' },
+  { color: '#F2545B', shape: 'circle' }, { color: '#2F6BFF', shape: 'triangle' },
+  { color: '#E8A200', shape: 'square' }, { color: '#11A579', shape: 'diamond' },
 ];
 
 export function ranked(players, mode) {
@@ -196,17 +198,51 @@ export const sfx = {
   fanfare: () => { [523, 523, 523, 698, 880, 784, 880, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.13, i * 0.13)); },
 };
 
-/* ---------- confetti ---------- */
-export function confetti(n = 120) {
+/* ---------- background music (synthesised loops, follow the mute switch) ---------- */
+const LOOPS = {
+  // [bpm, bass notes, chord roots] — calm in the lobby, driving during questions
+  lobby: { bpm: 104, bass: [110, 110, 146.8, 130.8], arp: [440, 554.4, 659.3, 554.4, 493.9, 587.3, 740, 587.3], vol: 0.035 },
+  question: { bpm: 140, bass: [98, 98, 116.5, 87.3], arp: [392, 466.2, 587.3, 466.2, 392, 466.2, 587.3, 698.5], vol: 0.03 },
+};
+let loopTimer = null; let loopName = null; let step = 0;
+export function music(name) {
+  if (name === loopName) return;
+  clearInterval(loopTimer); loopTimer = null; loopName = name; step = 0;
+  if (!name) return;
+  const L = LOOPS[name]; const eighth = 60 / L.bpm / 2;
+  loopTimer = setInterval(() => {
+    if (muted) return;
+    const bar = Math.floor(step / 8) % 4;
+    if (step % 4 === 0) tone(L.bass[bar], eighth * 3.2, 'triangle', L.vol * 2.2);
+    tone(L.arp[step % 8] * (bar === 3 ? 1.122 : 1), eighth * 0.9, 'sine', L.vol);
+    if (name === 'question' && step % 2 === 1) tone(4000, 0.02, 'square', L.vol * 0.25);
+    step++;
+  }, eighth * 1000);
+}
+export const drumroll = (sec = 1.4) => { for (let t = 0; t < sec; t += 0.045) tone(140 + Math.random() * 30, 0.04, 'square', 0.02 + (t / sec) * 0.04, t); };
+
+/* ---------- confetti (final podium only) ---------- */
+export function confetti(n = 140) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
-  const colors = ['#FF5470', '#3D8BFF', '#F5A524', '#12B886', '#B794FF', '#fff'];
+  const colors = ['#F2545B', '#2F6BFF', '#E8A200', '#11A579', '#FFFFFF'];
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i');
-    b.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % colors.length]};animation-delay:${Math.random() * 0.6}s;animation-duration:${2.2 + Math.random() * 1.8}s;--x:${(Math.random() - 0.5) * 240}px;--r:${Math.random() * 900}deg;width:${6 + Math.random() * 8}px;height:${8 + Math.random() * 12}px`;
+    b.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % colors.length]};animation-delay:${Math.random() * 0.5}s;animation-duration:${2.4 + Math.random() * 1.6}s;--x:${(Math.random() - 0.5) * 200}px;--r:${Math.random() * 720}deg;width:${6 + Math.random() * 6}px;height:${10 + Math.random() * 8}px`;
     box.appendChild(b);
   }
-  setTimeout(() => box.remove(), 4800);
+  setTimeout(() => box.remove(), 4600);
+}
+
+/* count a number up smoothly (scoreboards) */
+export function useCountUp(target, ms = 900, from) {
+  const [v, setV] = useState(from ?? target);
+  useEffect(() => {
+    const start = performance.now(); const a = from ?? v; let raf;
+    const f = (t) => { const k = Math.min(1, (t - start) / ms); setV(Math.round(a + (target - a) * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf);
+  }, [target]); // eslint-disable-line
+  return v;
 }
 
 export const fmt = (n) => (n || 0).toLocaleString();

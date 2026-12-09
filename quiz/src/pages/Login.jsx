@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { auth, nice, go } from '../lib.js';
+import { ArrowLeft } from 'lucide-react';
 import { useApp, Brand } from '../ui.jsx';
 
 const strength = (p) => [p.length >= 10, /[A-Z]/.test(p) && /[a-z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
@@ -65,7 +66,7 @@ export default function Login({ next = 'library', mfa }) {
       <div className="logincard">
         <Brand />
         <h1>{{ signin: 'Welcome back', signup: 'Create your account', forgot: 'Reset password', reset: 'Pick a new password', mfa: 'One more step' }[mode]}</h1>
-        <p className="muted">{mode === 'mfa' ? 'Enter the 6-digit code from your authenticator app.' : 'One Rosett account works on Resources and Quizzing. Players don’t need one — just a PIN.'}</p>
+        <p className="muted">{mode === 'mfa' ? 'Enter the 6-digit code from your authenticator app.' : 'One Rosett account works for both Rosett Resources and Rosett Quizzing. Players only need a game PIN.'}</p>
         {err && <div className="alert bad">{err}</div>}
         {ok && <div className="alert good">{ok}</div>}
         <form onSubmit={submit} className="col">
@@ -87,7 +88,7 @@ export default function Login({ next = 'library', mfa }) {
           {mode === 'signup' && <>Have an account? <a href="#" onClick={(e) => { e.preventDefault(); setMode('signin'); setErr(''); }}>Sign in</a></>}
           {(mode === 'forgot' || mode === 'mfa') && <a href="#" onClick={async (e) => { e.preventDefault(); if (mode === 'mfa') await auth.signOut({ scope: 'local' }); setMode('signin'); setErr(''); }}>Back to sign in</a>}
         </p>
-        <a className="small muted center-text" href="#/">← Join a game instead</a>
+        <a className="small muted center-text backlink" href="#/"><ArrowLeft size={14} />Join a game instead</a>
       </div>
     </div>
   );

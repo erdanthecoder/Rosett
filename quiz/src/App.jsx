@@ -30,10 +30,10 @@ export default function App() {
     const p = new URLSearchParams(window.location.search);
     const err = p.get('error_description');
     if (p.get('mode') === 'reset') sessionStorage.setItem('rq-reset', '1');
-    if (err) notify(/provider is not enabled/i.test(err) ? 'Google sign-in isn’t switched on yet.' : err, true);
+    if (err) notify(/provider is not enabled/i.test(err) ? 'Google sign-in is not available right now.' : err, true);
     // let supabase-js finish reading the sign-in code from the URL, then tidy the address bar
     auth.getSession().finally(() => {
-      if (p.get('code') || err || p.get('mode')) window.history.replaceState(null, '', `/${window.location.hash || '#/library'}`);
+      if (p.get('code') || err || p.get('mode')) window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash || '#/library'}`);
       refresh();
     });
     const { data: sub } = auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { sessionStorage.setItem('rq-reset', '1'); go('login'); } if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') refresh(); });

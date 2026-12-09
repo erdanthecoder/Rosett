@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { rpc, go, useGame, useNow, MODES, THEMES, AVATARS, sfx, confetti, ranked, teamScores, fmt } from '../lib.js';
-import { useApp, Shape, tileStyle, Hearts, ModeBadge, MuteButton, Spinner, Glyph, teamOf, Logo } from '../ui.jsx';
-import { describe } from './Host.jsx';
+import { X, Flame, Coins, Rocket, Package, Monitor, Lock } from 'lucide-react';
+import { rpc, go, useGame, useNow, MODES, THEMES, AVATAR_KEYS, sfx, ranked, teamScores, fmt } from '../lib.js';
+import { useApp, Shape, tileStyle, Hearts, ModeBadge, MuteButton, Spinner, Glyph, teamOf, Brand, Avatar, CHARACTERS } from '../ui.jsx';
+import { describe, CHEST } from './Host.jsx';
 
 const KEY = 'rq-player';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
@@ -14,7 +15,8 @@ export default function Play({ pin }) {
 
 function Join({ pin, onJoined }) {
   const [nick, setNick] = useState(localStorage.getItem('rq-nick') || '');
-  const [avatar, setAvatar] = useState(localStorage.getItem('rq-avatar') || AVATARS[Math.floor(Math.random() * AVATARS.length)]);
+  const saved = localStorage.getItem('rq-avatar');
+  const [avatar, setAvatar] = useState(AVATAR_KEYS.includes(saved) ? saved : AVATAR_KEYS[Math.floor(Math.random() * 12)]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!pin) { go(''); return null; }
@@ -27,17 +29,20 @@ function Join({ pin, onJoined }) {
     } catch (e2) { setErr(e2.message); }
     setBusy(false);
   }
+  const ch = CHARACTERS[+avatar.slice(1)];
   return (
-    <div className="screen phone joinscreen">
-      <a href="#/" className="brand small"><Logo size={30} /><span><b>Rosett</b><i>Quizzing</i></span></a>
-      <form className="pincard" onSubmit={submit}>
-        <span className="pinlabel">Game {pin.slice(0, 3)} {pin.slice(3)}</span>
-        <div className="bigavatar" key={avatar}>{avatar}</div>
-        <div className="avatars">{AVATARS.map((a) => <button type="button" key={a} className={a === avatar ? 'on' : ''} onClick={() => setAvatar(a)} aria-label={`Avatar ${a}`}>{a}</button>)}</div>
-        <input className="pin-input nick" maxLength={20} placeholder="Nickname" value={nick} onChange={(e) => setNick(e.target.value)} autoFocus autoComplete="off" />
+    <div className="screen joinscreen">
+      <Brand small light />
+      <form className="joincard" onSubmit={submit}>
+        <span className="pinlabel">Game PIN {pin.slice(0, 3)} {pin.slice(3)}</span>
+        <div className="hero-char" key={avatar}><Avatar k={avatar} size={112} /><span>{ch.name}</span></div>
+        <div className="avatars" role="radiogroup" aria-label="Choose your character">
+          {AVATAR_KEYS.map((a) => <button type="button" key={a} role="radio" aria-checked={a === avatar} className={a === avatar ? 'on' : ''} onClick={() => setAvatar(a)} title={CHARACTERS[+a.slice(1)].name}><Avatar k={a} size={40} /></button>)}
+        </div>
+        <input className="field big" maxLength={20} placeholder="Your nickname" value={nick} onChange={(e) => setNick(e.target.value)} autoFocus autoComplete="off" aria-label="Nickname" />
         {err && <div className="alert bad">{err}</div>}
-        <button className="btn big primary block" disabled={busy || nick.trim().length < 2}>{busy ? 'Joining…' : 'Let’s go!'}</button>
-        <p className="tiny muted center-text">Be kind — the host can remove nicknames.</p>
+        <button className="btn big primary block" disabled={busy || nick.trim().length < 2}>{busy ? 'Joining…' : 'Join'}</button>
+        <p className="tiny center-text">The host can remove inappropriate nicknames.</p>
       </form>
     </div>
   );
@@ -48,11 +53,12 @@ function Game({ session, onLeave }) {
   const { live, players, offset, missing } = useGame(session.game_id);
   const now = useNow(100) + offset;
   const me = players.find((p) => p.id === session.player_id);
-  const [mine, setMine] = useState({}); // q_index -> my answer (choice / text)
+  const [mine, setMine] = useState({}); // q_index -> my answer
   const [typed, setTyped] = useState('');
   const [sending, setSending] = useState(false);
   const [chest, setChest] = useState(null); // { pick, result }
   const [verified, setVerified] = useState(null);
+  const [endShown, setEndShown] = useState(false);
   const lastEv = useRef(null);
 
   // confirm our token is valid (and recover our answer after a reload)
@@ -67,7 +73,6 @@ function Game({ session, onLeave }) {
   const left = live?.q_ends_at ? (new Date(live.q_ends_at) - now) / 1000 : 0;
   const answered = mine[qi] !== undefined || me?.answered_q === qi;
 
-  // reactions to phase changes
   const lastKey = useRef('');
   useEffect(() => {
     if (!live || !me) return;
@@ -75,16 +80,16 @@ function Game({ session, onLeave }) {
     if (lastKey.current === k) return;
     lastKey.current = k;
     if (phase === 'question') { setTyped(''); setChest(null); }
-    if (phase === 'reveal' && me.last_q === qi) { if (me.last_correct) { sfx.right(); if (me.streak >= 3) confetti(40); } else sfx.wrong(); navigator.vibrate?.(me.last_correct ? 60 : [80, 60, 80]); }
-    if (phase === 'ended') { const r = ranked(players, live.mode).findIndex((p) => p.id === me.id); if (r >= 0 && r < 3) { confetti(160); sfx.fanfare(); } }
+    if (phase === 'reveal' && me.last_q === qi) { (me.last_correct ? sfx.right : sfx.wrong)(); navigator.vibrate?.(me.last_correct ? 60 : [80, 60, 80]); }
+    if (phase === 'ended') { setEndShown(false); setTimeout(() => setEndShown(true), 4600); }
   });
-  // someone robbed / swapped / gifted me
+  // someone stole from, swapped with or gifted me
   useEffect(() => {
     const ev = me?.last_event;
     if (!ev || ['robbed', 'swapped', 'gifted'].indexOf(ev.kind) < 0) return;
     const sig = JSON.stringify(ev);
     if (lastEv.current === sig) return; lastEv.current = sig;
-    notify(`${ev.by} ${{ robbed: `stole 💰 ${fmt(ev.amount)} from you! 😱`, swapped: 'swapped gold with you! 🔄', gifted: `gave you 💰 ${fmt(ev.amount)} 🎁` }[ev.kind]}`, ev.kind !== 'gifted');
+    notify(`${ev.by} ${{ robbed: `stole ${fmt(ev.amount)} gold from you`, swapped: 'swapped gold with you', gifted: `gave you ${fmt(ev.amount)} gold` }[ev.kind]}`, ev.kind !== 'gifted');
     if (ev.kind !== 'gifted') sfx.bad();
   }, [me?.last_event]); // eslint-disable-line
 
@@ -99,89 +104,105 @@ function Game({ session, onLeave }) {
   async function openChest(pick) {
     if (chest) return;
     setChest({ pick });
-    try { const r = await rpc('open_chest', { p_player: session.player_id, p_token: session.token, p_pick: pick }); setTimeout(() => { setChest({ pick, result: r }); (['lose', 'nothing'].includes(r.kind) ? sfx.bad : sfx.chest)(); if (['double', 'triple', 'swap', 'steal'].includes(r.kind)) confetti(60); }, 900); }
+    try { const r = await rpc('open_chest', { p_player: session.player_id, p_token: session.token, p_pick: pick }); setTimeout(() => { setChest({ pick, result: r }); (['lose', 'nothing'].includes(r.kind) ? sfx.bad : sfx.chest)(); }, 900); }
     catch (e) { setChest(null); notify(e.message, true); }
   }
 
-  if (verified === false || missing) return <Gone onLeave={onLeave} text={missing ? 'This game has closed.' : 'You’re no longer in this game.'} />;
-  if (!live || verified === null) return <div className="screen center phone"><Spinner /></div>;
-  if (!me && players.length && verified) return <Gone onLeave={onLeave} text="The host removed you from this game." />;
-  if (!me) return <div className="screen center phone"><Spinner /></div>;
+  if (verified === false || missing) return <Gone onLeave={onLeave} text={missing ? 'This game has closed.' : 'You are no longer in this game.'} />;
+  if (!live || verified === null || !me) {
+    if (live && verified && players.length && !me) return <Gone onLeave={onLeave} text="The host removed you from this game." />;
+    return <div className="screen center dark"><Spinner /></div>;
+  }
 
   const [g1, g2] = THEMES[live.theme] || THEMES.grape;
   const m = MODES[live.mode];
   const team = live.mode === 'teams' ? teamOf(me.team) : null;
   const r = ranked(players, live.mode); const rank = r.findIndex((p) => p.id === me.id) + 1;
   const ahead = rank > 1 ? r[rank - 2] : null;
+  const standing = () => {
+    if (team) { const ts = teamScores(players, live.settings.teams); const tr = ts.findIndex((t) => t.t === me.team) + 1; return `${team.name} team is ${ordinal(tr)}`; }
+    if (live.mode === 'rocket') return rank === 1 ? 'You are in the lead' : `${ordinal(rank)} place · ${ahead.progress - me.progress || 'level with'} ${ahead.progress - me.progress ? `boost${ahead.progress - me.progress === 1 ? '' : 's'} behind` : ''} ${ahead.nickname}`;
+    return rank === 1 ? 'You are in first place' : `${ordinal(rank)} place · ${fmt(ahead.score - me.score)} behind ${ahead.nickname}`;
+  };
 
-  let body;
+  let body; let tone = '';
   if (phase === 'lobby') body = (
     <div className="pstate">
-      <div className="bigavatar bounce">{me.avatar}</div>
-      <h1>You’re in!</h1><p>See your name on the big screen?</p>
-      {team && <div className="teamtag" style={{ '--tc': team.color }}>{team.emoji} You’re on the <b>{team.name}</b></div>}
-      <div className="rulebox"><b>{m.emoji} {m.name}</b><ul>{m.rules.map((x) => <li key={x}>{x}</li>)}</ul></div>
+      <Avatar k={me.avatar} name={me.nickname} size={120} />
+      <h1>You're in</h1><p>Look for <b>{me.nickname}</b> on the big screen.</p>
+      {team && <div className="teamtag" style={{ '--tc': team.color }}>You're on the {team.name} team</div>}
+      <div className="rulebox"><b>{m.name}</b><ul>{m.rules.map((x) => <li key={x}>{x}</li>)}</ul></div>
     </div>);
   else if (phase === 'question' && startsIn > 0) body = (
-    <div className="pstate"><span className="qnum">Question {qi + 1}{q.points === 'double' ? ' · 2× POINTS' : ''}</span><h2 className="pq">{q.q}</h2><div className="bigcount small" key={Math.ceil(startsIn)}>{Math.ceil(startsIn)}</div></div>);
+    <div className="pstate">
+      <span className="qnum">Question {qi + 1}</span>{q.points === 'double' && <span className="double">Double points</span>}
+      <h2 className="pq">{q.q}</h2><div className="readbar"><i style={{ animationDuration: `${Math.max(0.2, startsIn)}s` }} key={qi} /></div>
+    </div>);
   else if (phase === 'question' && me.eliminated) body = (
-    <div className="pstate"><div className="bigavatar">👻</div><h1>You’re out</h1><p>Spectating — cheer for the survivors!</p></div>);
+    <div className="pstate"><Avatar k={me.avatar} name={me.nickname} size={96} /><h1>You're out</h1><p>Watch the big screen to see who survives.</p></div>);
   else if (phase === 'question' && answered) body = (
-    <div className="pstate"><div className="locked">🔒</div><h1>Answer locked in</h1><p>{mine[qi]?.text ? `“${mine[qi].text}”` : 'Fingers crossed…'}</p><div className="dots big"><i /><i /><i /></div></div>);
+    <div className="pstate"><span className="lockicon"><Lock size={40} /></span><h1>Answer locked in</h1>
+      <p>{mine[qi]?.text ? `You answered "${mine[qi].text}"` : 'Were you fast enough?'}</p><div className="dots"><i /><i /><i /></div></div>);
   else if (phase === 'question') body = (
     <div className="panswer">
       <div className="pqbar"><span className="ptimer" style={{ '--p': Math.max(0, left / q.time) }}>{Math.max(0, Math.ceil(left))}</span><p className="pq small">{q.q}</p></div>
       {q.type === 'type' ? (
         <form className="typeform" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) answer(null, typed.trim()); }}>
-          <input className="pin-input nick" maxLength={80} autoFocus placeholder="Type your answer" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+          <input className="field big" maxLength={80} autoFocus placeholder="Type your answer" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
           <button className="btn big primary block" disabled={!typed.trim() || sending}>Submit</button>
         </form>
       ) : (
         <div className={`tiles play ${q.options.length === 2 ? 'two' : ''}`}>
-          {q.options.map((o, k) => <button key={k} className="tile" style={tileStyle(k)} onClick={() => answer(k)} disabled={sending}><Shape i={k} size={40} /><span>{o}</span></button>)}
+          {q.options.map((o, k) => <button key={k} className="tile" style={tileStyle(k)} onClick={() => answer(k)} disabled={sending}><Shape i={k} size={44} /><span>{o}</span></button>)}
         </div>)}
     </div>);
   else if (phase === 'reveal') {
     const mineHere = me.last_q === qi;
     const ok = mineHere && me.last_correct;
     const noAnswer = !answered && !me.eliminated;
+    tone = me.eliminated && !mineHere ? '' : ok ? 'good' : 'bad';
     body = (
-      <div className={`pstate result ${ok ? 'good' : 'badr'}`}>
-        <div className="resicon">{ok ? <Glyph n="check" size={64} /> : <Glyph n="cross" size={64} />}</div>
-        <h1>{me.eliminated && !mineHere ? 'Spectating' : ok ? ['Correct!', 'Nailed it!', 'Big brain!', 'Yes!!'][qi % 4] : noAnswer ? 'Time’s up!' : 'Not this time'}</h1>
-        {ok && live.mode !== 'gold' && <div className="plus">+{fmt(me.last_points)}</div>}
-        {ok && me.streak >= 2 && <div className="streakchip">🔥 {me.streak} answer streak</div>}
-        {!ok && q.type === 'type' && live.reveal?.accept && <p>Answer: <b>{live.reveal.accept[0]}</b></p>}
-        {!ok && q.type !== 'type' && live.reveal?.correct && <p>Answer: <b>{live.reveal.correct.map((c) => q.options[c]).join(' / ')}</b></p>}
-        {live.mode === 'survival' && <div className="hearts-big"><Hearts n={me.lives} max={live.settings.lives} />{me.eliminated && <p>You’re out of lives — great run!</p>}</div>}
-        {live.mode === 'rocket' && <div className="minirace"><div className="mr-track"><span style={{ left: `${Math.min(100, (me.progress / live.settings.goal) * 100)}%` }}>🚀</span></div><small>{me.progress} / {live.settings.goal} boosts{ok && me.last_points ? '' : ''}</small></div>}
+      <div className="pstate result">
+        <span className="resicon">{ok ? <Glyph n="check" size={60} /> : <Glyph n="cross" size={60} />}</span>
+        <h1>{me.eliminated && !mineHere ? 'Spectating' : ok ? 'Correct' : noAnswer ? "Time's up" : 'Incorrect'}</h1>
+        {ok && live.mode !== 'gold' && live.mode !== 'rocket' && <div className="plus">+{fmt(me.last_points)}</div>}
+        {ok && live.mode === 'rocket' && <div className="plus"><Rocket size={28} />Boost</div>}
+        {ok && me.streak >= 2 && <div className="streakchip"><Flame size={18} strokeWidth={2.6} />Answer streak {me.streak}</div>}
+        {!ok && q.type === 'type' && live.reveal?.accept && <p>The answer was <b>{live.reveal.accept[0]}</b></p>}
+        {!ok && q.type !== 'type' && live.reveal?.correct && <p>The answer was <b>{live.reveal.correct.map((c) => q.options[c]).join(' / ')}</b></p>}
+        {!ok && me.streak === 0 && me.best_streak >= 3 && mineHere && <p className="soft">Streak lost. Start a new one on the next question.</p>}
+        {live.mode === 'survival' && <div className="hearts-big"><Hearts n={me.lives} max={live.settings.lives} size={30} />{me.eliminated && <p>No lives left. Well played.</p>}</div>}
+        {live.mode === 'rocket' && <div className="minirace"><div className="mr-track"><i style={{ width: `${Math.min(100, (me.progress / live.settings.goal) * 100)}%` }} /></div><small>{me.progress} of {live.settings.goal} boosts</small></div>}
         {live.mode === 'gold' && ok && <Chests chest={chest} canOpen={me.chest_q === qi} onOpen={openChest} lastEvent={me.last_event} />}
-        {live.mode === 'gold' && !ok && <p>No chest this round. Get the next one right!</p>}
+        {live.mode === 'gold' && !ok && <p className="soft">No chest this time. Get the next one right.</p>}
+        {live.mode !== 'gold' && <p className="standing">{standing()}</p>}
       </div>);
   } else if (phase === 'leaderboard') body = (
     <div className="pstate">
       <span className="qnum">After question {qi + 1}</span>
-      {team ? (() => { const ts = teamScores(players, live.settings.teams); const tr = ts.findIndex((t) => t.t === me.team) + 1; return <>
-        <div className="rankbig" style={{ color: team.color }}>#{tr}</div><h1>{team.emoji} {team.name}</h1><p>Team average {fmt(ts[tr - 1]?.score)} · your points {fmt(me.score)}</p></>; })()
-        : <><div className="rankbig">#{rank}</div><h1>{rank === 1 ? 'You’re in the lead! 👑' : `${ordinal(rank)} place`}</h1>
-          <p>{live.mode === 'rocket' ? `${me.progress} boosts` : live.mode === 'gold' ? `💰 ${fmt(me.score)} gold` : `${fmt(me.score)} points`}{ahead && live.mode !== 'rocket' ? ` · ${fmt(ahead.score - me.score)} behind ${ahead.nickname}` : ''}</p></>}
+      <div className="rankbig">{team ? <span style={{ color: team.color }}>{team.name}</span> : ordinal(rank)}</div>
+      <h1>{team ? standing() : rank === 1 ? 'In the lead' : live.mode === 'rocket' ? `${ahead.progress - me.progress} behind ${ahead.nickname}` : `${fmt(ahead.score - me.score)} behind ${ahead.nickname}`}</h1>
+      <p>{live.mode === 'rocket' ? `${me.progress} boosts` : live.mode === 'gold' ? `${fmt(me.score)} gold` : `${fmt(me.score)} points`}{me.streak >= 2 ? ` · streak ${me.streak}` : ''}</p>
     </div>);
-  else if (phase === 'ended') body = (
+  else if (phase === 'ended') body = !endShown ? (
+    <div className="pstate"><span className="lockicon"><Monitor size={40} /></span><h1>Eyes on the big screen</h1><p>The podium is being revealed…</p></div>
+  ) : (
     <div className="pstate">
-      <div className="rankbig">{rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : `#${rank}`}</div>
-      <h1>{live.winner === me.nickname ? 'You won! 🏆' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h1>
-      <p>{team ? `${team.emoji} ${team.name}${live.winner === `Team ${me.team + 1}` ? ' won!' : ''} · ` : ''}{me.correct} correct · best streak {me.best_streak} · {fmt(me.score)} {live.mode === 'gold' ? 'gold' : 'points'}</p>
+      <Avatar k={me.avatar} name={me.nickname} size={110} />
+      <div className="rankbig">{ordinal(rank)}</div>
+      <h1>{rank === 1 ? 'You won' : rank <= 3 ? 'You made the podium' : 'Game over'}</h1>
+      <div className="endstats"><div><b>{me.correct}</b><span>correct</span></div><div><b>{me.best_streak}</b><span>best streak</span></div><div><b>{live.mode === 'rocket' ? me.progress : fmt(me.score)}</b><span>{live.mode === 'rocket' ? 'boosts' : live.mode === 'gold' ? 'gold' : 'points'}</span></div></div>
       <button className="btn big primary" onClick={onLeave}>Play another game</button>
     </div>);
 
   return (
-    <div className={`stage phone phase-${phase}`} style={{ '--g1': g1, '--g2': g2, '--mc': m.color }}>
-      <header className="pbar"><ModeBadge mode={live.mode} /><span className="grow" /><MuteButton /><button className="iconbtn" title="Leave game" onClick={async () => { if (confirm('Leave this game?')) { await rpc('leave_game', { p_player: session.player_id, p_token: session.token }).catch(() => {}); onLeave(); } }}>✕</button></header>
+    <div className={`stage phone phase-${phase} ${tone}`} style={{ '--g1': g1, '--g2': g2, '--mc': m.color }}>
+      <header className="pbar"><ModeBadge mode={live.mode} /><span className="grow" /><MuteButton /><button className="iconbtn" title="Leave game" aria-label="Leave game" onClick={async () => { if (confirm('Leave this game?')) { await rpc('leave_game', { p_player: session.player_id, p_token: session.token }).catch(() => {}); onLeave(); } }}><X size={20} /></button></header>
       <main className="pmain">{body}</main>
       <footer className="pfoot" style={team ? { '--tc': team.color } : null}>
-        <span className="me">{me.avatar} {me.nickname}{team && <i className="tdot" />}</span>
-        {live.mode === 'survival' && <Hearts n={me.lives} max={live.settings.lives} />}
-        <b>{live.mode === 'rocket' ? `🚀 ${me.progress}` : live.mode === 'gold' ? `💰 ${fmt(me.score)}` : fmt(me.score)}</b>
+        <span className="me"><Avatar k={me.avatar} name={me.nickname} size={30} />{me.nickname}{team && <i className="tdot" />}</span>
+        {live.mode === 'survival' && <Hearts n={me.lives} max={live.settings.lives} size={16} />}
+        <b>{live.mode === 'rocket' ? <><Rocket size={16} />{me.progress}</> : live.mode === 'gold' ? <><Coins size={16} />{fmt(me.score)}</> : fmt(me.score)}</b>
       </footer>
     </div>
   );
@@ -189,15 +210,15 @@ function Game({ session, onLeave }) {
 
 function Chests({ chest, canOpen, onOpen, lastEvent }) {
   const result = chest?.result || (!canOpen && lastEvent && lastEvent.pick !== undefined ? lastEvent : null);
-  if (result) return <div className="chestresult pop"><div className="big">{{ gold: '💰', double: '✨', triple: '🤯', steal: '🦹', swap: '🔄', lose: '💸', gift: '🎁', nothing: '🕸️' }[result.kind]}</div><b>You {describe(result)}</b></div>;
+  if (result) { const I = CHEST[result.kind] || Coins; return <div className={`chestresult k-${result.kind}`}><span className="ci"><I size={34} /></span><b>You {describe(result)}</b></div>; }
   if (!canOpen && !chest) return null;
   return (
-    <div className="chests"><p><b>Pick a treasure chest!</b></p>
-      <div className="row center">{[0, 1, 2].map((i) => <button key={i} className={`chest ${chest?.pick === i ? 'opening' : ''} ${chest && chest.pick !== i ? 'fade' : ''}`} onClick={() => onOpen(i)} disabled={!!chest}>🧰</button>)}</div>
+    <div className="chests"><p><b>Choose a chest</b></p>
+      <div className="row center">{[0, 1, 2].map((i) => <button key={i} className={`chest ${chest?.pick === i ? 'opening' : ''} ${chest && chest.pick !== i ? 'fade' : ''}`} onClick={() => onOpen(i)} disabled={!!chest} aria-label={`Chest ${i + 1}`}><Package size={40} strokeWidth={2} /><span>{'ABC'[i]}</span></button>)}</div>
     </div>);
 }
 
 function Gone({ text, onLeave }) {
-  return <div className="screen center phone"><div className="pincard"><h2>{text}</h2><button className="btn big primary block" onClick={onLeave}>Join another game</button></div></div>;
+  return <div className="screen center joinscreen"><div className="joincard"><h2>{text}</h2><button className="btn big primary block" onClick={onLeave}>Join another game</button></div></div>;
 }
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
